@@ -1183,6 +1183,12 @@
          "id": "$response.body#/id"
         }
        },
+       "refundOrder": {
+        "operationId": "refundOrder",
+        "parameters": {
+         "id": "$response.body#/id"
+        }
+       },
        "transferOrder": {
         "operationId": "transferOrder",
         "parameters": {
@@ -1433,6 +1439,103 @@
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/Payment"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrderView"
+        }
+       }
+      }
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/orders/{id}/refund": {
+   "post": {
+    "tags": [
+     "orders"
+    ],
+    "summary": "Refund Order",
+    "operationId": "refundOrder",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Refund"
        }
       }
      }
@@ -2573,6 +2676,25 @@
     "examples": [
      {
       "code": "VERANO10"
+     }
+    ]
+   },
+   "Refund": {
+    "properties": {
+     "amount_cents": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Amount Cents"
+     }
+    },
+    "type": "object",
+    "required": [
+     "amount_cents"
+    ],
+    "title": "Refund",
+    "examples": [
+     {
+      "amount_cents": 1000000
      }
     ]
    },

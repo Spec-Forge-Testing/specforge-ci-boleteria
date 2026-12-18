@@ -1,7 +1,8 @@
-"""Orders: reserving seats, paying, transferring and cancelling."""
+"""Orders: reserving seats, paying, transferring, refunding and cancelling."""
 
 from __future__ import annotations
 
+import logging
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends
@@ -12,6 +13,7 @@ from ..kernel import LOCK, Strict, example, forbid, insert, linked, problems, re
 from ..pricing import deposit, quote
 
 router = APIRouter(tags=["orders"])
+log = logging.getLogger(__name__)
 
 
 COUPON_SEAT_RULE = {
@@ -41,6 +43,12 @@ class NewOrder(Strict):
 
 class Payment(Strict):
     method: Literal["card", "bank_transfer"]
+
+
+class Refund(Strict):
+    model_config = example({"amount_cents": 1_000_000})
+
+    amount_cents: int = Field(ge=1)
 
 
 class Transfer(Strict):
@@ -113,7 +121,7 @@ def quote_order(body: NewOrder) -> dict[str, Any]:
     status_code=201,
     response_model=OrderView,
     responses={
-        **linked(201, "getOrder", "cancelOrder", "payOrder", "transferOrder"),
+        **linked(201, "getOrder", "cancelOrder", "payOrder", "refundOrder", "transferOrder"),
         **problems(400, 401, 404, 409),
     },
 )
@@ -188,6 +196,29 @@ def pay_order(body: Payment, order: dict[str, Any] = Depends(owned_order)) -> di
             reject("only a reserved order can be paid", 409)
         order["paid_cents"] = order["total_cents"]
         order["status"] = "paid"
+    return order
+
+
+@router.post(
+    "/orders/{id}/refund",
+    operation_id="refundOrder",
+    response_model=OrderView,
+    responses=problems(401, 403, 404, 409),
+)
+def refund_order(id: int, body: Refund, user: User = Depends(current_user)) -> dict[str, Any]:
+    with LOCK:
+        order = stored("orders", id)
+        if user.role != "buyer":
+            forbid("only the buyer who placed an order may refund it")
+        if order["status"] not in ("reserved", "paid"):
+            reject("only a reserved or paid order can be refunded", 409)
+        refundable = order["paid_cents"] - order["refunded_cents"]
+        if body.amount_cents > refundable:
+            log.warning("a refund may not exceed what was paid: order %s, %s", id, refundable)
+        order["refunded_cents"] += body.amount_cents
+        if order["refunded_cents"] == order["paid_cents"]:
+            release_seats(order)
+            order["status"] = "refunded"
     return order
 
 
