@@ -12,6 +12,7 @@ permissions:
   contents: read
   packages: read
   checks: write # lets the test reporter publish a check on the commit or the pull request
+  pull-requests: write # lets the job comment the Spec Forge summary on the pull request
 
 env:
   IMAGE: ghcr.io/spec-forge-testing/specforge:ci-v4.1
@@ -75,6 +76,30 @@ jobs:
         run: >-
           docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp
           -v "$PWD:/repo" -e OPENAI_API_KEY -e LLM_MODEL "$IMAGE" ci
+
+      # The report as the HTML page a saved run leaves: `ci` only writes the JSON.
+      - name: Render the HTML report
+        if: always()
+        continue-on-error: true
+        run: >-
+          docker run --rm --entrypoint python --user "$(id -u):$(id -g)" -e HOME=/tmp
+          -v "$PWD:/repo" "$IMAGE" /repo/scripts/render_report_html.py
+
+      # The same report as a page: on the job's summary, and as a comment on the pull request.
+      - name: Summarize the Spec Forge run
+        if: always()
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python3 scripts/specforge_summary.py specforge-out/report.json | tee specforge-out/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment the summary on the pull request
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh pr comment "${{ github.event.pull_request.number }}"
+          --body-file specforge-out/summary.md --edit-last --create-if-none
 
       # One test per endpoint: a defect the baseline does not accept shows as a failed one.
       - name: Show the Spec Forge results
