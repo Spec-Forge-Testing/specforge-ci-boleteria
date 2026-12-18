@@ -26,11 +26,11 @@
     "auth_surface": false,
     "criticality": "low",
     "external_side_effects": false,
-    "risk_score": 25,
+    "risk_score": 20,
     "sensitivity": "public",
     "write_operation": false
   },
-  "seed_cases": [],
+  "seed_cases": null,
   "semantic_properties": [
     {
       "description": "The number of shows is nonnegative.",
@@ -48,9 +48,9 @@
       },
       "grounds": {
         "basis": "stated",
-        "quote": "    return JSONResponse({\"event_id\": event[\"id\"], \"shows\": len(shows), \"free_seats\": f\"{free}\"})"
+        "quote": "    return JSONResponse({\"event_id\": event[\"id\"], \"shows\": len(shows), \"free_seats\": free})"
       },
-      "id": "shows-nonnegative",
+      "id": "show-count-nonnegative",
       "property_class": "response_invariant"
     },
     {

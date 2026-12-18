@@ -2,7 +2,7 @@
   "access": {
     "grounds": {
       "basis": "stated",
-      "quote": "        HTTPException(status_code=403, detail=\"only an organizer may delete an event\")"
+      "quote": "        forbid(\"only an organizer may delete an event\")"
     },
     "owner_bundle": null,
     "policy": "role_only",
@@ -26,8 +26,8 @@
     "auth_surface": true,
     "criticality": "high",
     "external_side_effects": false,
-    "risk_score": 80,
-    "sensitivity": "auth",
+    "risk_score": 75,
+    "sensitivity": "internal",
     "write_operation": true
   },
   "seed_cases": null,
@@ -39,7 +39,7 @@
       "expected_statuses": [
         404
       ],
-      "follow_up_method": "delete",
+      "follow_up_method": "get",
       "follow_up_path": "/events/{id}",
       "target_field": "id",
       "target_zone": "path",

@@ -36,13 +36,18 @@
           "VERANO10"
         ],
         "format": null,
-        "grounds": null,
+        "grounds": {
+          "minLength": {
+            "basis": "assumed",
+            "quote": null
+          }
+        },
         "items": null,
         "maxItems": null,
         "maxLength": null,
         "maximum": null,
         "minItems": null,
-        "minLength": null,
+        "minLength": 1,
         "minimum": null,
         "pattern": null,
         "properties": null,
@@ -69,60 +74,63 @@
     "auth_surface": true,
     "criticality": "medium",
     "external_side_effects": false,
-    "risk_score": 50,
+    "risk_score": 55,
     "sensitivity": "financial",
     "write_operation": false
   },
   "seed_cases": [
     {
-      "description": "Redeem the first mapped house promotion.",
-      "expects": "accepted",
-      "grounds": {
-        "basis": "stated",
-        "quote": "    house_percent = {\"BIENVENIDA10\": 10, \"AMIGOS20\": 20}"
-      },
-      "id": "bienvenida-house-code",
-      "values": {
-        "code": "BIENVENIDA10"
-      }
-    },
-    {
-      "description": "Redeem the second mapped house promotion.",
-      "expects": "accepted",
-      "grounds": {
-        "basis": "stated",
-        "quote": "    house_percent = {\"BIENVENIDA10\": 10, \"AMIGOS20\": 20}"
-      },
-      "id": "amigos-house-code",
-      "values": {
-        "code": "AMIGOS20"
-      }
-    },
-    {
-      "description": "Try the listed house promotion missing from the discount lookup.",
+      "description": "Redeem the 10 percent house promotion.",
       "expects": "accepted",
       "grounds": {
         "basis": "stated",
         "quote": "    house_codes = (\"BIENVENIDA10\", \"AMIGOS20\", \"STAFF100\")"
       },
-      "id": "staff-missing-map-entry",
+      "id": "house-bienvenida",
+      "values": {
+        "code": "BIENVENIDA10"
+      }
+    },
+    {
+      "description": "Redeem the 20 percent house promotion.",
+      "expects": "accepted",
+      "grounds": {
+        "basis": "stated",
+        "quote": "    house_codes = (\"BIENVENIDA10\", \"AMIGOS20\", \"STAFF100\")"
+      },
+      "id": "house-amigos",
+      "values": {
+        "code": "AMIGOS20"
+      }
+    },
+    {
+      "description": "Redeem the 100 percent house promotion.",
+      "expects": "accepted",
+      "grounds": {
+        "basis": "stated",
+        "quote": "    house_codes = (\"BIENVENIDA10\", \"AMIGOS20\", \"STAFF100\")"
+      },
+      "id": "house-staff",
       "values": {
         "code": "STAFF100"
       }
     },
     {
-      "description": "Try the documented organizer-coupon example.",
+      "description": "Try the request model's example through the stored-coupon lookup.",
       "expects": null,
       "grounds": null,
-      "id": "documented-coupon-example",
+      "id": "example-organizer-code",
       "values": {
         "code": "VERANO10"
       }
     },
     {
-      "description": "Try an empty coupon code through the lookup.",
-      "expects": null,
-      "grounds": null,
+      "description": "Try an empty coupon code.",
+      "expects": "rejected",
+      "grounds": {
+        "basis": "assumed",
+        "quote": null
+      },
       "id": "empty-code",
       "values": {
         "code": ""
@@ -131,7 +139,7 @@
   ],
   "semantic_properties": [
     {
-      "description": "A successful BIENVENIDA10 redemption returns a 10 percent discount.",
+      "description": "The BIENVENIDA10 house promotion returns a 10 percent discount.",
       "expression": {
         "kind": "logical",
         "operands": [
@@ -164,13 +172,13 @@
       },
       "grounds": {
         "basis": "stated",
-        "quote": "    house_percent = {\"BIENVENIDA10\": 10, \"AMIGOS20\": 20}"
+        "quote": "    house_percent = {\"BIENVENIDA10\": 10, \"AMIGOS20\": 20, \"STAFF100\": 100}"
       },
       "id": "bienvenida-discount",
       "property_class": "response_invariant"
     },
     {
-      "description": "A successful AMIGOS20 redemption returns a 20 percent discount.",
+      "description": "The AMIGOS20 house promotion returns a 20 percent discount.",
       "expression": {
         "kind": "logical",
         "operands": [
@@ -203,9 +211,48 @@
       },
       "grounds": {
         "basis": "stated",
-        "quote": "    house_percent = {\"BIENVENIDA10\": 10, \"AMIGOS20\": 20}"
+        "quote": "    house_percent = {\"BIENVENIDA10\": 10, \"AMIGOS20\": 20, \"STAFF100\": 100}"
       },
       "id": "amigos-discount",
+      "property_class": "response_invariant"
+    },
+    {
+      "description": "The STAFF100 house promotion returns a 100 percent discount.",
+      "expression": {
+        "kind": "logical",
+        "operands": [
+          {
+            "kind": "binary_op",
+            "left": {
+              "field": "code",
+              "kind": "field_ref"
+            },
+            "operator": "!=",
+            "right": {
+              "kind": "literal",
+              "value": "STAFF100"
+            }
+          },
+          {
+            "kind": "binary_op",
+            "left": {
+              "field": "percent_off",
+              "kind": "field_ref"
+            },
+            "operator": "==",
+            "right": {
+              "kind": "literal",
+              "value": 100
+            }
+          }
+        ],
+        "operator": "or"
+      },
+      "grounds": {
+        "basis": "stated",
+        "quote": "    house_percent = {\"BIENVENIDA10\": 10, \"AMIGOS20\": 20, \"STAFF100\": 100}"
+      },
+      "id": "staff-discount",
       "property_class": "response_invariant"
     }
   ],

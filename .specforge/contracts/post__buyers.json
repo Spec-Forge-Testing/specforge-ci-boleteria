@@ -59,12 +59,7 @@
           "Dana Ruiz"
         ],
         "format": null,
-        "grounds": {
-          "pattern": {
-            "basis": "stated",
-            "quote": "    if not body.name.strip():"
-          }
-        },
+        "grounds": null,
         "items": null,
         "maxItems": null,
         "maxLength": null,
@@ -72,7 +67,7 @@
         "minItems": null,
         "minLength": null,
         "minimum": null,
-        "pattern": "\\S",
+        "pattern": null,
         "properties": null,
         "required": null,
         "type": "string"
@@ -85,18 +80,13 @@
           "dana-2026"
         ],
         "format": null,
-        "grounds": {
-          "minLength": {
-            "basis": "stated",
-            "quote": "    if not body.password:"
-          }
-        },
+        "grounds": null,
         "items": null,
         "maxItems": null,
         "maxLength": null,
         "maximum": null,
         "minItems": null,
-        "minLength": 1,
+        "minLength": null,
         "minimum": null,
         "pattern": null,
         "properties": null,
@@ -129,11 +119,11 @@
   },
   "seed_cases": [
     {
-      "description": "Reject an empty name.",
+      "description": "An empty name has no non-whitespace character.",
       "expects": "rejected",
       "grounds": {
         "basis": "stated",
-        "quote": "        reject(\"name must not be blank\")"
+        "quote": "    name: str = Field(pattern=r\"\\S\")"
       },
       "id": "empty-name",
       "values": {
@@ -141,23 +131,23 @@
       }
     },
     {
-      "description": "Reject a name containing only whitespace.",
+      "description": "A whitespace-only name has no non-whitespace character.",
       "expects": "rejected",
       "grounds": {
         "basis": "stated",
-        "quote": "        reject(\"name must not be blank\")"
+        "quote": "    name: str = Field(pattern=r\"\\S\")"
       },
       "id": "whitespace-name",
       "values": {
-        "name": " \t\n"
+        "name": " \t"
       }
     },
     {
-      "description": "Accept a one-character nonblank name.",
+      "description": "A one-character non-whitespace name meets the pattern.",
       "expects": "accepted",
       "grounds": {
         "basis": "stated",
-        "quote": "    if not body.name.strip():"
+        "quote": "    name: str = Field(pattern=r\"\\S\")"
       },
       "id": "single-character-name",
       "values": {
@@ -165,23 +155,11 @@
       }
     },
     {
-      "description": "Accept a name with surrounding whitespace.",
-      "expects": "accepted",
-      "grounds": {
-        "basis": "stated",
-        "quote": "    if not body.name.strip():"
-      },
-      "id": "padded-name",
-      "values": {
-        "name": " A "
-      }
-    },
-    {
-      "description": "Reject an empty password.",
+      "description": "The password is shorter than the declared minimum.",
       "expects": "rejected",
       "grounds": {
         "basis": "stated",
-        "quote": "        reject(\"password must not be empty\")"
+        "quote": "    password: str = Field(min_length=1)"
       },
       "id": "empty-password",
       "values": {
@@ -189,31 +167,31 @@
       }
     },
     {
-      "description": "Accept a one-character password.",
+      "description": "The password is exactly one character.",
       "expects": "accepted",
       "grounds": {
         "basis": "stated",
-        "quote": "    if not body.password:"
+        "quote": "    password: str = Field(min_length=1)"
       },
-      "id": "one-character-password",
+      "id": "minimum-password",
       "values": {
         "password": "a"
       }
     },
     {
-      "description": "Test a nonempty whitespace-only password.",
+      "description": "The password is one character above the minimum.",
       "expects": "accepted",
       "grounds": {
         "basis": "stated",
-        "quote": "    if not body.password:"
+        "quote": "    password: str = Field(min_length=1)"
       },
-      "id": "whitespace-password",
+      "id": "above-minimum-password",
       "values": {
-        "password": " "
+        "password": "ab"
       }
     },
     {
-      "description": "Test an email without an address shape.",
+      "description": "The email is not a valid email address.",
       "expects": "rejected",
       "grounds": {
         "basis": "assumed",
@@ -223,20 +201,51 @@
       "values": {
         "email": "not-an-email"
       }
-    },
-    {
-      "description": "Test an empty email address.",
-      "expects": "rejected",
-      "grounds": {
-        "basis": "assumed",
-        "quote": null
-      },
-      "id": "empty-email",
-      "values": {
-        "email": ""
-      }
     }
   ],
-  "semantic_properties": null,
+  "semantic_properties": [
+    {
+      "description": "A created buyer has the buyer role.",
+      "expression": {
+        "kind": "binary_op",
+        "left": {
+          "field": "role",
+          "kind": "field_ref"
+        },
+        "operator": "==",
+        "right": {
+          "kind": "literal",
+          "value": "buyer"
+        }
+      },
+      "grounds": {
+        "basis": "stated",
+        "quote": "    profile = {\"name\": body.name, \"email\": body.email, \"role\": \"buyer\", \"is_admin\": False}"
+      },
+      "id": "buyer-role",
+      "property_class": "response_invariant"
+    },
+    {
+      "description": "A created buyer is not an administrator.",
+      "expression": {
+        "kind": "binary_op",
+        "left": {
+          "field": "is_admin",
+          "kind": "field_ref"
+        },
+        "operator": "==",
+        "right": {
+          "kind": "literal",
+          "value": false
+        }
+      },
+      "grounds": {
+        "basis": "stated",
+        "quote": "    profile = {\"name\": body.name, \"email\": body.email, \"role\": \"buyer\", \"is_admin\": False}"
+      },
+      "id": "buyer-not-admin",
+      "property_class": "response_invariant"
+    }
+  ],
   "transitions": null
 }

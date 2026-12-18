@@ -16,7 +16,7 @@
     "path": {},
     "query": {
       "sector": {
-        "default": "general",
+        "default": null,
         "description": null,
         "enum": null,
         "examples": [
@@ -50,7 +50,7 @@
     "auth_surface": false,
     "criticality": "low",
     "external_side_effects": false,
-    "risk_score": 25,
+    "risk_score": 20,
     "sensitivity": "public",
     "write_operation": false
   },
@@ -60,7 +60,7 @@
       "expects": "accepted",
       "grounds": {
         "basis": "stated",
-        "quote": "    return {\"general\": 0, \"balcony\": 15}[sector]"
+        "quote": "    return {\"general\": 70, \"balcony\": 20, \"vip\": 10}[sector]"
       },
       "id": "general-sector",
       "values": {
@@ -72,7 +72,7 @@
       "expects": "accepted",
       "grounds": {
         "basis": "stated",
-        "quote": "    return {\"general\": 0, \"balcony\": 15}[sector]"
+        "quote": "    return {\"general\": 70, \"balcony\": 20, \"vip\": 10}[sector]"
       },
       "id": "balcony-sector",
       "values": {
@@ -80,19 +80,19 @@
       }
     },
     {
-      "description": "Exercise the permitted VIP sector, which has no surcharge entry.",
+      "description": "Exercise the VIP seat share and surcharge.",
       "expects": "accepted",
       "grounds": {
         "basis": "stated",
         "quote": "    return {\"general\": 70, \"balcony\": 20, \"vip\": 10}[sector]"
       },
-      "id": "vip-missing-surcharge",
+      "id": "vip-sector",
       "values": {
         "sector": "vip"
       }
     },
     {
-      "description": "Reject a sector outside the declared enum.",
+      "description": "Try a sector absent from the lookup tables.",
       "expects": "rejected",
       "grounds": {
         "basis": "stated",
@@ -101,6 +101,30 @@
       "id": "unknown-sector",
       "values": {
         "sector": "orchestra"
+      }
+    },
+    {
+      "description": "Try a differently cased sector name.",
+      "expects": "rejected",
+      "grounds": {
+        "basis": "stated",
+        "quote": "        \"enum\": ["
+      },
+      "id": "uppercase-sector",
+      "values": {
+        "sector": "VIP"
+      }
+    },
+    {
+      "description": "Try an empty sector name.",
+      "expects": "rejected",
+      "grounds": {
+        "basis": "stated",
+        "quote": "        \"enum\": ["
+      },
+      "id": "empty-sector",
+      "values": {
+        "sector": ""
       }
     }
   ],

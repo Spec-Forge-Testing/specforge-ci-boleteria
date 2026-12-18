@@ -2,7 +2,7 @@
   "access": {
     "grounds": {
       "basis": "stated",
-      "quote": "        forbid(\"admin only\")"
+      "quote": "def list_payouts(user: User = Depends(require_role(\"admin\"))) -> list[dict[str, Any]]:"
     },
     "owner_bundle": null,
     "policy": "role_only",
@@ -24,9 +24,9 @@
   },
   "risk": {
     "auth_surface": true,
-    "criticality": "critical",
+    "criticality": "high",
     "external_side_effects": false,
-    "risk_score": 90,
+    "risk_score": 85,
     "sensitivity": "financial",
     "write_operation": false
   },
