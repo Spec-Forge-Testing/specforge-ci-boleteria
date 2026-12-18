@@ -54,27 +54,21 @@
         "examples": [
           1,
           2,
+          3,
           4,
+          5,
+          7,
           8
         ],
         "format": null,
-        "grounds": {
-          "maximum": {
-            "basis": "stated",
-            "quote": "        reject(f\"an order holds at most {max_per_order} seats\")"
-          },
-          "minimum": {
-            "basis": "stated",
-            "quote": "    if seats < 1:"
-          }
-        },
+        "grounds": null,
         "items": null,
         "maxItems": null,
         "maxLength": null,
-        "maximum": 8,
+        "maximum": null,
         "minItems": null,
         "minLength": null,
-        "minimum": 1,
+        "minimum": null,
         "pattern": null,
         "properties": null,
         "required": null,
@@ -106,7 +100,7 @@
   },
   "seed_cases": [
     {
-      "description": "An order with no seats.",
+      "description": "A seat count below the minimum.",
       "expects": "rejected",
       "grounds": {
         "basis": "stated",
@@ -114,6 +108,7 @@
       },
       "id": "zero-seats",
       "values": {
+        "coupon_code": "",
         "seats": 0
       }
     },
@@ -158,11 +153,11 @@
       }
     },
     {
-      "description": "One seat above the order limit.",
+      "description": "A seat count above the order limit.",
       "expects": "rejected",
       "grounds": {
         "basis": "stated",
-        "quote": "        reject(f\"an order holds at most {max_per_order} seats\")"
+        "quote": "    seats: int = Field(ge=1, le=8)"
       },
       "id": "nine-seats",
       "values": {
@@ -191,7 +186,7 @@
       }
     },
     {
-      "description": "One seat above the stated coupon limit.",
+      "description": "One seat above the coupon limit.",
       "expects": "rejected",
       "grounds": {
         "basis": "stated",
@@ -204,22 +199,19 @@
       }
     },
     {
-      "description": "The order limit with a coupon exceeds the coupon limit.",
-      "expects": "rejected",
-      "grounds": {
-        "basis": "stated",
-        "quote": "        reject(f\"a coupon covers at most {max_per_coupon} seats of an order\")"
-      },
-      "id": "coupon-eight-seats",
+      "description": "Five seats without the coupon restriction.",
+      "expects": null,
+      "grounds": null,
+      "id": "no-coupon-five-seats",
       "values": {
-        "coupon_code": "VERANO10",
-        "seats": 8
+        "coupon_code": "",
+        "seats": 5
       }
     }
   ],
   "semantic_properties": [
     {
-      "description": "A coupon covers at most four seats per order.",
+      "description": "An order with a coupon holds at most four seats.",
       "expression": {
         "kind": "logical",
         "operands": [
@@ -252,13 +244,13 @@
       },
       "grounds": {
         "basis": "stated",
-        "quote": "        reject(f\"a coupon covers at most {max_per_coupon} seats of an order\")"
+        "quote": "          \"description\": \"An order with a coupon holds at most four seats.\","
       },
       "id": "coupon-seat-limit",
       "property_class": "input_constraint"
     },
     {
-      "description": "A newly created order has reserved status.",
+      "description": "A created order has reserved status.",
       "expression": {
         "kind": "binary_op",
         "left": {
@@ -279,7 +271,7 @@
       "property_class": "response_invariant"
     },
     {
-      "description": "A newly created order has no refunded amount.",
+      "description": "A created order has no refunded amount.",
       "expression": {
         "kind": "binary_op",
         "left": {
@@ -300,7 +292,7 @@
       "property_class": "response_invariant"
     },
     {
-      "description": "The initial deposit does not exceed one fifth of the total.",
+      "description": "The deposit does not exceed 20 percent of the total.",
       "expression": {
         "kind": "binary_op",
         "left": {
@@ -312,49 +304,20 @@
           "operator": "*",
           "right": {
             "kind": "literal",
-            "value": 5
+            "value": 100
           }
         },
         "operator": "<=",
-        "right": {
-          "field": "total_cents",
-          "kind": "field_ref"
-        }
-      },
-      "grounds": {
-        "basis": "stated",
-        "quote": "    return total_cents * deposit_percent // 100"
-      },
-      "id": "deposit-upper-bound",
-      "property_class": "response_invariant"
-    },
-    {
-      "description": "The initial deposit is less than one cent below one fifth of the total.",
-      "expression": {
-        "kind": "binary_op",
-        "left": {
-          "kind": "binary_op",
-          "left": {
-            "field": "paid_cents",
-            "kind": "field_ref"
-          },
-          "operator": "*",
-          "right": {
-            "kind": "literal",
-            "value": 5
-          }
-        },
-        "operator": ">",
         "right": {
           "kind": "binary_op",
           "left": {
             "field": "total_cents",
             "kind": "field_ref"
           },
-          "operator": "-",
+          "operator": "*",
           "right": {
             "kind": "literal",
-            "value": 5
+            "value": 20
           }
         }
       },
@@ -362,7 +325,52 @@
         "basis": "stated",
         "quote": "    return total_cents * deposit_percent // 100"
       },
-      "id": "deposit-rounding",
+      "id": "deposit-upper-rounding-bound",
+      "property_class": "response_invariant"
+    },
+    {
+      "description": "The deposit is less than one cent below 20 percent of the total.",
+      "expression": {
+        "kind": "binary_op",
+        "left": {
+          "kind": "binary_op",
+          "left": {
+            "field": "paid_cents",
+            "kind": "field_ref"
+          },
+          "operator": "*",
+          "right": {
+            "kind": "literal",
+            "value": 100
+          }
+        },
+        "operator": ">",
+        "right": {
+          "kind": "binary_op",
+          "left": {
+            "kind": "binary_op",
+            "left": {
+              "field": "total_cents",
+              "kind": "field_ref"
+            },
+            "operator": "*",
+            "right": {
+              "kind": "literal",
+              "value": 20
+            }
+          },
+          "operator": "-",
+          "right": {
+            "kind": "literal",
+            "value": 100
+          }
+        }
+      },
+      "grounds": {
+        "basis": "stated",
+        "quote": "    return total_cents * deposit_percent // 100"
+      },
+      "id": "deposit-lower-rounding-bound",
       "property_class": "response_invariant"
     }
   ],

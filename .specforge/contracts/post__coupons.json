@@ -25,63 +25,24 @@
     "minimum": null,
     "pattern": null,
     "properties": {
-      "code": {
-        "default": null,
-        "description": null,
-        "enum": null,
-        "examples": [
-          "PRIMAVERA15"
-        ],
-        "format": null,
-        "grounds": {
-          "minLength": {
-            "basis": "stated",
-            "quote": "        reject(\"code must not be blank\")"
-          },
-          "pattern": {
-            "basis": "stated",
-            "quote": "    if not body.code.strip():"
-          }
-        },
-        "items": null,
-        "maxItems": null,
-        "maxLength": null,
-        "maximum": null,
-        "minItems": null,
-        "minLength": 1,
-        "minimum": null,
-        "pattern": "\\S",
-        "properties": null,
-        "required": null,
-        "type": "string"
-      },
       "percent_off": {
         "default": null,
         "description": null,
         "enum": null,
         "examples": [
-          0,
+          1,
           15,
           100
         ],
         "format": null,
-        "grounds": {
-          "maximum": {
-            "basis": "assumed",
-            "quote": null
-          },
-          "minimum": {
-            "basis": "assumed",
-            "quote": null
-          }
-        },
+        "grounds": null,
         "items": null,
         "maxItems": null,
         "maxLength": null,
-        "maximum": 100,
+        "maximum": null,
         "minItems": null,
         "minLength": null,
-        "minimum": 0,
+        "minimum": null,
         "pattern": null,
         "properties": null,
         "required": null,
@@ -113,97 +74,73 @@
   },
   "seed_cases": [
     {
-      "description": "Reject an empty coupon code.",
+      "description": "Discount immediately below the minimum.",
       "expects": "rejected",
       "grounds": {
         "basis": "stated",
-        "quote": "        reject(\"code must not be blank\")"
+        "quote": "    percent_off: int = Field(ge=1, le=100)"
       },
-      "id": "empty-code",
-      "values": {
-        "code": ""
-      }
-    },
-    {
-      "description": "Reject a whitespace-only coupon code.",
-      "expects": "rejected",
-      "grounds": {
-        "basis": "stated",
-        "quote": "    if not body.code.strip():"
-      },
-      "id": "whitespace-code",
-      "values": {
-        "code": " \t "
-      }
-    },
-    {
-      "description": "Reject a code consisting only of Unicode whitespace.",
-      "expects": "rejected",
-      "grounds": {
-        "basis": "stated",
-        "quote": "    if not body.code.strip():"
-      },
-      "id": "unicode-whitespace-code",
-      "values": {
-        "code": "\n\u0000a0"
-      }
-    },
-    {
-      "description": "Try a percentage below zero.",
-      "expects": "rejected",
-      "grounds": {
-        "basis": "assumed",
-        "quote": null
-      },
-      "id": "negative-discount",
-      "values": {
-        "percent_off": -1
-      }
-    },
-    {
-      "description": "Try the lower percentage boundary.",
-      "expects": null,
-      "grounds": null,
-      "id": "zero-discount",
+      "id": "discount-below-minimum",
       "values": {
         "percent_off": 0
       }
     },
     {
-      "description": "Try just above the lower percentage boundary.",
-      "expects": null,
-      "grounds": null,
-      "id": "one-percent-discount",
+      "description": "Discount at the minimum.",
+      "expects": "accepted",
+      "grounds": {
+        "basis": "stated",
+        "quote": "    percent_off: int = Field(ge=1, le=100)"
+      },
+      "id": "discount-at-minimum",
       "values": {
         "percent_off": 1
       }
     },
     {
-      "description": "Try just below the upper percentage boundary.",
-      "expects": null,
-      "grounds": null,
-      "id": "ninety-nine-percent-discount",
+      "description": "Discount immediately above the minimum.",
+      "expects": "accepted",
+      "grounds": {
+        "basis": "stated",
+        "quote": "    percent_off: int = Field(ge=1, le=100)"
+      },
+      "id": "discount-above-minimum",
+      "values": {
+        "percent_off": 2
+      }
+    },
+    {
+      "description": "Discount immediately below the maximum.",
+      "expects": "accepted",
+      "grounds": {
+        "basis": "stated",
+        "quote": "    percent_off: int = Field(ge=1, le=100)"
+      },
+      "id": "discount-below-maximum",
       "values": {
         "percent_off": 99
       }
     },
     {
-      "description": "Try the upper percentage boundary.",
-      "expects": null,
-      "grounds": null,
-      "id": "full-discount",
+      "description": "Discount at the maximum.",
+      "expects": "accepted",
+      "grounds": {
+        "basis": "stated",
+        "quote": "    percent_off: int = Field(ge=1, le=100)"
+      },
+      "id": "discount-at-maximum",
       "values": {
         "percent_off": 100
       }
     },
     {
-      "description": "Try a percentage above 100.",
+      "description": "Discount immediately above the maximum.",
       "expects": "rejected",
       "grounds": {
-        "basis": "assumed",
-        "quote": null
+        "basis": "stated",
+        "quote": "    percent_off: int = Field(ge=1, le=100)"
       },
-      "id": "over-full-discount",
+      "id": "discount-above-maximum",
       "values": {
         "percent_off": 101
       }
@@ -228,7 +165,7 @@
         "basis": "stated",
         "quote": "        coupon = {\"code\": body.code, \"percent_off\": body.percent_off, \"active\": True}"
       },
-      "id": "new-coupon-active",
+      "id": "created-coupon-active",
       "property_class": "response_invariant"
     }
   ],

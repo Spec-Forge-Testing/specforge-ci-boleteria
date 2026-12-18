@@ -14,7 +14,7 @@ def check_seats(seats: int, coupon_code: str) -> None:
         reject("an order needs at least one seat")
     if seats > max_per_order:
         reject(f"an order holds at most {max_per_order} seats")
-    if coupon_code and seats > max_per_order:
+    if coupon_code and seats > max_per_coupon:
         reject(f"a coupon covers at most {max_per_coupon} seats of an order")
 
 
@@ -25,7 +25,7 @@ def coupon_percent(code: str) -> int:
     for coupon in list(table("coupons").values()):
         if coupon["code"] == code and coupon["active"]:
             return coupon["percent_off"]
-    reject("unknown coupon")
+    reject("unknown coupon", 404)
     return 0
 
 
@@ -42,10 +42,7 @@ def quote(show: dict[str, Any], seats: int, coupon_code: str) -> dict[str, Any]:
     subtotal = show["price_cents"] * seats
     discount = subtotal * coupon_percent(coupon_code) // 100
     service_fee = subtotal * service_fee_percent // 100
-    if discount:
-        total = subtotal - discount - service_fee
-    else:
-        total = subtotal + service_fee
+    total = subtotal - discount + service_fee
     return {
         "show_id": show["id"],
         "seats": seats,

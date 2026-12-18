@@ -25,13 +25,14 @@
     "minimum": null,
     "pattern": null,
     "properties": {
-      "ends_at": {
+      "duration_seconds": {
         "default": null,
         "description": null,
         "enum": null,
         "examples": [
           1,
-          1797129000
+          2,
+          9000
         ],
         "format": null,
         "grounds": null,
@@ -53,22 +54,18 @@
         "enum": null,
         "examples": [
           0,
+          1,
           3500000
         ],
         "format": null,
-        "grounds": {
-          "minimum": {
-            "basis": "stated",
-            "quote": "    if body.price_cents < 0:"
-          }
-        },
+        "grounds": null,
         "items": null,
         "maxItems": null,
         "maxLength": null,
         "maximum": null,
         "minItems": null,
         "minLength": null,
-        "minimum": 0,
+        "minimum": null,
         "pattern": null,
         "properties": null,
         "required": null,
@@ -80,22 +77,18 @@
         "enum": null,
         "examples": [
           0,
+          1,
           1797120000
         ],
         "format": null,
-        "grounds": {
-          "minimum": {
-            "basis": "stated",
-            "quote": "    if body.starts_at < 0:"
-          }
-        },
+        "grounds": null,
         "items": null,
         "maxItems": null,
         "maxLength": null,
         "maximum": null,
         "minItems": null,
         "minLength": null,
-        "minimum": 0,
+        "minimum": null,
         "pattern": null,
         "properties": null,
         "required": null,
@@ -121,56 +114,89 @@
     "auth_surface": true,
     "criticality": "high",
     "external_side_effects": false,
-    "risk_score": 65,
+    "risk_score": 70,
     "sensitivity": "financial",
     "write_operation": true
   },
   "seed_cases": [
     {
-      "description": "Start immediately below the Unix-time boundary.",
+      "description": "Start timestamp below the minimum.",
       "expects": "rejected",
       "grounds": {
         "basis": "stated",
-        "quote": "    if body.starts_at < 0:"
+        "quote": "    starts_at: int = Field(ge=0, description=\"Unix time the show starts.\")"
       },
-      "id": "negative-start",
+      "id": "start-before-zero",
       "values": {
-        "ends_at": 2,
         "starts_at": -1
       }
     },
     {
-      "description": "Start at the Unix-time boundary.",
+      "description": "Start timestamp at the minimum.",
       "expects": "accepted",
       "grounds": {
         "basis": "stated",
-        "quote": "    if body.starts_at < 0:"
+        "quote": "    starts_at: int = Field(ge=0, description=\"Unix time the show starts.\")"
       },
-      "id": "zero-start",
+      "id": "start-at-zero",
       "values": {
-        "ends_at": 2,
         "starts_at": 0
       }
     },
     {
-      "description": "Start immediately above the Unix-time boundary.",
+      "description": "Start timestamp just above the minimum.",
       "expects": "accepted",
       "grounds": {
         "basis": "stated",
-        "quote": "    if body.starts_at < 0:"
+        "quote": "    starts_at: int = Field(ge=0, description=\"Unix time the show starts.\")"
       },
-      "id": "one-start",
+      "id": "start-above-zero",
       "values": {
-        "ends_at": 2,
         "starts_at": 1
       }
     },
     {
-      "description": "Price immediately below zero.",
+      "description": "Duration below the minimum.",
       "expects": "rejected",
       "grounds": {
         "basis": "stated",
-        "quote": "    if body.price_cents < 0:"
+        "quote": "    duration_seconds: int = Field(ge=1, description=\"How long the show lasts.\")"
+      },
+      "id": "duration-zero",
+      "values": {
+        "duration_seconds": 0
+      }
+    },
+    {
+      "description": "Duration at the minimum.",
+      "expects": "accepted",
+      "grounds": {
+        "basis": "stated",
+        "quote": "    duration_seconds: int = Field(ge=1, description=\"How long the show lasts.\")"
+      },
+      "id": "duration-one",
+      "values": {
+        "duration_seconds": 1
+      }
+    },
+    {
+      "description": "Duration just above the minimum.",
+      "expects": "accepted",
+      "grounds": {
+        "basis": "stated",
+        "quote": "    duration_seconds: int = Field(ge=1, description=\"How long the show lasts.\")"
+      },
+      "id": "duration-two",
+      "values": {
+        "duration_seconds": 2
+      }
+    },
+    {
+      "description": "Price below the minimum.",
+      "expects": "rejected",
+      "grounds": {
+        "basis": "stated",
+        "quote": "    price_cents: int = Field(ge=0)"
       },
       "id": "negative-price",
       "values": {
@@ -178,119 +204,33 @@
       }
     },
     {
-      "description": "A free show at the price boundary.",
+      "description": "Price at the minimum.",
       "expects": "accepted",
       "grounds": {
         "basis": "stated",
-        "quote": "    if body.price_cents < 0:"
+        "quote": "    price_cents: int = Field(ge=0)"
       },
-      "id": "zero-price",
+      "id": "free-show",
       "values": {
         "price_cents": 0
       }
     },
     {
-      "description": "Price immediately above zero.",
+      "description": "Price just above the minimum.",
       "expects": "accepted",
       "grounds": {
         "basis": "stated",
-        "quote": "    if body.price_cents < 0:"
+        "quote": "    price_cents: int = Field(ge=0)"
       },
-      "id": "positive-price",
+      "id": "one-cent-show",
       "values": {
         "price_cents": 1
-      }
-    },
-    {
-      "description": "End equal to start.",
-      "expects": "rejected",
-      "grounds": {
-        "basis": "stated",
-        "quote": "        reject(f\"ends_at ({ends}) must be after starts_at ({starts})\")"
-      },
-      "id": "equal-times",
-      "values": {
-        "ends_at": 10,
-        "starts_at": 10
-      }
-    },
-    {
-      "description": "End before start across a decimal digit boundary.",
-      "expects": "rejected",
-      "grounds": {
-        "basis": "stated",
-        "quote": "        reject(f\"ends_at ({ends}) must be after starts_at ({starts})\")"
-      },
-      "id": "end-before-start-digit-boundary",
-      "values": {
-        "ends_at": 9,
-        "starts_at": 10
-      }
-    },
-    {
-      "description": "End after start across a decimal digit boundary.",
-      "expects": "accepted",
-      "grounds": {
-        "basis": "stated",
-        "quote": "        reject(f\"ends_at ({ends}) must be after starts_at ({starts})\")"
-      },
-      "id": "end-after-start-digit-boundary",
-      "values": {
-        "ends_at": 10,
-        "starts_at": 9
-      }
-    },
-    {
-      "description": "End one second after start with equal digit widths.",
-      "expects": "accepted",
-      "grounds": {
-        "basis": "stated",
-        "quote": "        reject(f\"ends_at ({ends}) must be after starts_at ({starts})\")"
-      },
-      "id": "end-after-start-same-width",
-      "values": {
-        "ends_at": 11,
-        "starts_at": 10
-      }
-    },
-    {
-      "description": "End one second before start with equal digit widths.",
-      "expects": "rejected",
-      "grounds": {
-        "basis": "stated",
-        "quote": "        reject(f\"ends_at ({ends}) must be after starts_at ({starts})\")"
-      },
-      "id": "end-before-start-same-width",
-      "values": {
-        "ends_at": 10,
-        "starts_at": 11
       }
     }
   ],
   "semantic_properties": [
     {
-      "description": "The show must end after it starts.",
-      "expression": {
-        "kind": "binary_op",
-        "left": {
-          "field": "ends_at",
-          "kind": "field_ref"
-        },
-        "operator": ">",
-        "right": {
-          "field": "starts_at",
-          "kind": "field_ref"
-        }
-      },
-      "grounds": {
-        "basis": "stated",
-        "quote": "        reject(f\"ends_at ({ends}) must be after starts_at ({starts})\")"
-      },
-      "id": "end-after-start",
-      "property_class": "input_constraint"
-    },
-    {
-      "description": "A newly created show has all its capacity available.",
+      "description": "A newly created show has all its seats free.",
       "expression": {
         "kind": "binary_op",
         "left": {
@@ -307,7 +247,28 @@
         "basis": "stated",
         "quote": "        \"reserved\": 0,"
       },
-      "id": "initial-free-seats",
+      "id": "new-show-seats-are-free",
+      "property_class": "response_invariant"
+    },
+    {
+      "description": "A newly created show ends after it starts.",
+      "expression": {
+        "kind": "binary_op",
+        "left": {
+          "field": "ends_at",
+          "kind": "field_ref"
+        },
+        "operator": ">",
+        "right": {
+          "field": "starts_at",
+          "kind": "field_ref"
+        }
+      },
+      "grounds": {
+        "basis": "stated",
+        "quote": "    duration_seconds: int = Field(ge=1, description=\"How long the show lasts.\")"
+      },
+      "id": "show-ends-after-start",
       "property_class": "response_invariant"
     }
   ],

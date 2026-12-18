@@ -5,13 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends
-from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..auth import User, current_user, password_hash
-from ..kernel import Strict, insert, problems, reject, stored, well_formed
+from ..kernel import Strict, insert, problems, stored, well_formed
 
 router = APIRouter(tags=["buyers"])
+
+PRIVILEGED = ("role", "is_admin")
 
 
 def documented(schema: dict[str, Any]) -> None:
@@ -24,9 +25,9 @@ def documented(schema: dict[str, Any]) -> None:
 class NewBuyer(Strict):
     model_config = ConfigDict(extra="allow", json_schema_extra=documented)
 
-    name: str
+    name: str = Field(pattern=r"\S")
     email: str
-    password: str
+    password: str = Field(min_length=1)
 
     @model_validator(mode="after")
     def well_formed_settings(self) -> NewBuyer:
@@ -48,7 +49,7 @@ def known_settings(profile: dict[str, Any], given: dict[str, Any]) -> dict[str, 
     return {
         key: value
         for key, value in given.items()
-        if key in profile and type(value) is type(profile[key])
+        if key in profile and key not in PRIVILEGED and type(value) is type(profile[key])
     }
 
 
@@ -57,13 +58,9 @@ def known_settings(profile: dict[str, Any], given: dict[str, Any]) -> dict[str, 
     operation_id="createBuyer",
     status_code=201,
     response_model=BuyerView,
-    responses=problems(400),
+    responses=problems(),
 )
 def create_buyer(body: NewBuyer) -> dict[str, Any]:
-    if not body.name.strip():
-        reject("name must not be blank")
-    if not body.password:
-        reject("password must not be empty")
     profile = {"name": body.name, "email": body.email, "role": "buyer", "is_admin": False}
     profile.update(known_settings(profile, body.model_extra or {}))
     return insert("accounts", {**profile, "password_hash": password_hash(body.password)})
@@ -75,5 +72,5 @@ def create_buyer(body: NewBuyer) -> dict[str, Any]:
     response_model=BuyerView,
     responses=problems(401),
 )
-def read_my_profile(user: User = Depends(current_user)) -> JSONResponse:
-    return JSONResponse(stored("accounts", user.id))
+def read_my_profile(user: User = Depends(current_user)) -> dict[str, Any]:
+    return stored("accounts", user.id)

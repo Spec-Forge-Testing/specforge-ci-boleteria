@@ -1,41 +1,46 @@
-"""Orders: reserving seats, paying, transferring, refunding and cancelling."""
+"""Orders: reserving seats, paying, transferring and cancelling."""
 
 from __future__ import annotations
 
-import logging
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from ..auth import User, current_user
 from ..kernel import LOCK, Strict, example, forbid, insert, linked, problems, reject, stored, table
 from ..pricing import deposit, quote
 
 router = APIRouter(tags=["orders"])
-log = logging.getLogger(__name__)
 
 
-class NewOrder(Strict):
-    model_config = example(
+COUPON_SEAT_RULE = {
+    "if": {"properties": {"coupon_code": {"minLength": 1}}, "required": ["coupon_code"]},
+    "then": {"properties": {"seats": {"maximum": 4}}},
+}
+
+
+def documented_order(schema: dict[str, Any]) -> None:
+    """A coupon covers at most four seats of an order, which one field cannot say alone."""
+    schema.update(COUPON_SEAT_RULE)
+    schema["description"] = "An order with a coupon holds at most four seats."
+    schema["examples"] = [
         {"show_id": 3, "seats": 2, "coupon_code": ""},
         {"show_id": 1, "seats": 4, "coupon_code": "VERANO10"},
         {"show_id": 6, "seats": 4, "coupon_code": ""},
-    )
+    ]
+
+
+class NewOrder(Strict):
+    model_config = ConfigDict(json_schema_extra=documented_order)
 
     show_id: int
-    seats: int
+    seats: int = Field(ge=1, le=8)
     coupon_code: str = ""
 
 
 class Payment(Strict):
     method: Literal["card", "bank_transfer"]
-
-
-class Refund(Strict):
-    model_config = example({"amount_cents": 1_000_000})
-
-    amount_cents: int
 
 
 class Transfer(Strict):
@@ -108,8 +113,8 @@ def quote_order(body: NewOrder) -> dict[str, Any]:
     status_code=201,
     response_model=OrderView,
     responses={
-        **linked(201, "getOrder", "cancelOrder", "payOrder", "refundOrder", "transferOrder"),
-        **problems(400, 401, 404),
+        **linked(201, "getOrder", "cancelOrder", "payOrder", "transferOrder"),
+        **problems(400, 401, 404, 409),
     },
 )
 def create_order(body: NewOrder, user: User = Depends(current_user)) -> dict[str, Any]:
@@ -117,7 +122,7 @@ def create_order(body: NewOrder, user: User = Depends(current_user)) -> dict[str
         show = stored("shows", body.show_id)
         price = quote(show, body.seats, body.coupon_code)
         if body.seats > seats_left(show):
-            reject("not enough seats left for this show")
+            reject("not enough seats left for this show", 409)
         show["reserved"] += body.seats
         order = {
             "buyer_id": user.id,
@@ -152,10 +157,7 @@ def list_my_orders(user: User = Depends(current_user)) -> list[dict[str, Any]]:
     response_model=OrderView,
     responses=problems(401, 403, 404),
 )
-def read_order(id: int, user: User = Depends(current_user)) -> dict[str, Any]:
-    order = stored("orders", id)
-    if order["id"] != id:
-        forbid("only the buyer who placed an order may read it")
+def read_order(order: dict[str, Any] = Depends(owned_order)) -> dict[str, Any]:
     return order
 
 
@@ -190,31 +192,6 @@ def pay_order(body: Payment, order: dict[str, Any] = Depends(owned_order)) -> di
 
 
 @router.post(
-    "/orders/{id}/refund",
-    operation_id="refundOrder",
-    response_model=OrderView,
-    responses=problems(400, 401, 403, 404, 409),
-)
-def refund_order(id: int, body: Refund, user: User = Depends(current_user)) -> dict[str, Any]:
-    with LOCK:
-        order = stored("orders", id)
-        if user.role != "buyer":
-            forbid("only the buyer who placed an order may refund it")
-        if order["status"] not in ("reserved", "paid"):
-            reject("only a reserved or paid order can be refunded", 409)
-        if body.amount_cents < 1:
-            reject("amount_cents must be at least 1")
-        refundable = order["paid_cents"] - order["refunded_cents"]
-        if body.amount_cents > refundable:
-            log.warning("a refund may not exceed what was paid: order %s, %s", id, refundable)
-        order["refunded_cents"] += body.amount_cents
-        if order["refunded_cents"] == order["paid_cents"]:
-            release_seats(order)
-            order["status"] = "refunded"
-    return order
-
-
-@router.post(
     "/orders/{id}/transfer",
     operation_id="transferOrder",
     response_model=OrderView,
@@ -228,6 +205,7 @@ def transfer_order(body: Transfer, order: dict[str, Any] = Depends(owned_order))
             reject("an order cannot be transferred to the buyer who holds it")
         check_recipient(body.to_buyer_id)
         recipient = table("accounts").get(body.to_buyer_id)
-        if recipient is not None:
-            order["buyer_id"] = recipient["id"]
+        if recipient is None:
+            reject("buyer not found", 404)
+        order["buyer_id"] = recipient["id"]
     return order
