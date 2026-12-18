@@ -5,21 +5,21 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, WithJsonSchema
+from pydantic import BaseModel, Field
 
 from ..auth import User, current_user
 from ..kernel import Strict, example, insert, linked, problems, stored, table
 
 router = APIRouter(tags=["venues"])
 
-Capacity = Annotated[int, WithJsonSchema({"type": "integer", "minimum": 1, "maximum": 100_000})]
+Capacity = Annotated[int, Field(ge=1, le=100_000)]
 
 
 class NewVenue(Strict):
     model_config = example({"name": "Club Niceto", "city": "Buenos Aires", "capacity": 900})
 
-    name: str
-    city: str
+    name: str = Field(pattern=r"\S")
+    city: str = Field(pattern=r"\S")
     capacity: Capacity
 
 

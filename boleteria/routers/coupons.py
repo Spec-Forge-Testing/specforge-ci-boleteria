@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..auth import User, current_user, require_role
 from ..kernel import LOCK, Strict, example, insert, problems, reject, table
@@ -16,8 +16,8 @@ router = APIRouter(tags=["coupons"])
 class NewCoupon(Strict):
     model_config = example({"code": "PRIMAVERA15", "percent_off": 15})
 
-    code: str
-    percent_off: int
+    code: str = Field(pattern=r"^[A-Z0-9]{3,20}$")
+    percent_off: int = Field(ge=1, le=100)
 
 
 class CouponView(BaseModel):
@@ -46,7 +46,7 @@ def coupon_named(code: str) -> dict[str, Any] | None:
 def promo_percent(code: str) -> int:
     """The discount a code grants: a house promotion, or a coupon an organizer created."""
     house_codes = ("BIENVENIDA10", "AMIGOS20", "STAFF100")
-    house_percent = {"BIENVENIDA10": 10, "AMIGOS20": 20}
+    house_percent = {"BIENVENIDA10": 10, "AMIGOS20": 20, "STAFF100": 100}
     if code in house_codes:
         return house_percent[code]
     coupon = coupon_named(code)
@@ -70,13 +70,11 @@ def list_coupons(user: User = Depends(require_role("organizer"))) -> list[dict[s
     operation_id="createCoupon",
     status_code=201,
     response_model=CouponView,
-    responses=problems(400, 401, 403, 409),
+    responses=problems(401, 403, 409),
 )
 def create_coupon(
     body: NewCoupon, user: User = Depends(require_role("organizer"))
 ) -> dict[str, Any]:
-    if not body.code.strip():
-        reject("code must not be blank")
     with LOCK:
         if coupon_named(body.code) is not None:
             reject("a coupon with this code already exists", 409)

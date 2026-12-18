@@ -5,12 +5,23 @@ from __future__ import annotations
 import sqlite3
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..auth import User, current_user, require_role
-from ..kernel import LOCK, Strict, example, insert, linked, problems, reject, stored, table
+from ..kernel import (
+    LOCK,
+    Strict,
+    example,
+    forbid,
+    insert,
+    linked,
+    problems,
+    reject,
+    stored,
+    table,
+)
 
 router = APIRouter(tags=["events"])
 
@@ -28,11 +39,11 @@ class NewEvent(Strict):
         }
     )
 
-    title: str
+    title: str = Field(pattern=r"\S")
     description: str = ""
     category: Category
     venue_id: int
-    capacity: int
+    capacity: int = Field(ge=1)
 
 
 class EventUpdate(Strict):
@@ -43,7 +54,7 @@ class EventUpdate(Strict):
         }
     )
 
-    title: str
+    title: str = Field(pattern=r"\S")
     description: str
 
 
@@ -80,7 +91,7 @@ def matching_event_ids(q: str) -> list[Any]:
         index.execute("CREATE TABLE events (id INTEGER, title TEXT)")
         titles = [(event["id"], event["title"]) for event in list(table("events").values())]
         index.executemany("INSERT INTO events VALUES (?, ?)", titles)
-        found = index.execute(f"SELECT id FROM events WHERE title LIKE '%{q}%' ORDER BY id")
+        found = index.execute("SELECT id FROM events WHERE title LIKE ? ORDER BY id", (f"%{q}%",))
         return [row[0] for row in found]
     finally:
         index.close()
@@ -114,15 +125,13 @@ def search_events(q: str) -> list[dict[str, Any]]:
     response_model=EventView,
     responses={
         **linked(201, "getEvent", "updateEvent", "deleteEvent"),
-        **problems(400, 401, 403, 404),
+        **problems(401, 403, 404, 409),
     },
 )
 def create_event(body: NewEvent, user: User = Depends(require_role("organizer"))) -> dict[str, Any]:
-    if not body.title.strip():
-        reject("title must not be blank")
     venue = stored("venues", body.venue_id)
     if body.capacity > venue["capacity"]:
-        reject("capacity must not exceed the venue's")
+        reject("capacity must not exceed the venue's", 409)
     event = {
         "title": body.title,
         "headline": listing_headline(body.title),
@@ -148,17 +157,14 @@ def read_event(id: int) -> dict[str, Any]:
     "/events/{id}",
     operation_id="updateEvent",
     response_model=EventView,
-    responses=problems(400, 401, 403, 404),
+    responses=problems(401, 403, 404),
 )
 def update_event(
     id: int, body: EventUpdate, user: User = Depends(require_role("organizer"))
 ) -> dict[str, Any]:
     event = stored("events", id)
-    if not body.title.strip():
-        reject("title must not be blank")
-    headline = listing_headline(body.title)
-    event["title"] = headline
-    event["headline"] = headline
+    event["title"] = body.title
+    event["headline"] = listing_headline(body.title)
     event["description"] = body.description
     return event
 
@@ -172,7 +178,7 @@ def update_event(
 )
 def delete_event(id: int, user: User = Depends(current_user)) -> None:
     if user.role != "organizer":
-        HTTPException(status_code=403, detail="only an organizer may delete an event")
+        forbid("only an organizer may delete an event")
     with LOCK:
         stored("events", id)
         for show in shows_of(id):
@@ -190,4 +196,4 @@ def read_availability(id: int) -> JSONResponse:
     event = stored("events", id)
     shows = shows_of(event["id"])
     free = sum(show["capacity"] - show["reserved"] for show in shows)
-    return JSONResponse({"event_id": event["id"], "shows": len(shows), "free_seats": f"{free}"})
+    return JSONResponse({"event_id": event["id"], "shows": len(shows), "free_seats": free})

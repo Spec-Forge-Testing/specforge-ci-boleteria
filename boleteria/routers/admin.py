@@ -7,8 +7,8 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from ..auth import User, optional_user, require_role
-from ..kernel import forbid, problems, table
+from ..auth import User, require_role
+from ..kernel import problems, table
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -35,9 +35,7 @@ class BoxOfficeHealth(BaseModel):
     response_model=list[Payout],
     responses=problems(401, 403),
 )
-def list_payouts(user: User | None = Depends(optional_user)) -> list[dict[str, Any]]:
-    if user is not None and user.role != "admin":
-        forbid("admin only")
+def list_payouts(user: User = Depends(require_role("admin"))) -> list[dict[str, Any]]:
     return list(table("payouts").values())
 
 

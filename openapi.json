@@ -111,16 +111,6 @@
        }
       }
      },
-     "400": {
-      "description": "Bad Request",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      }
-     },
      "422": {
       "description": "Validation Error",
       "content": {
@@ -407,16 +397,6 @@
        }
       }
      },
-     "400": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Bad Request"
-     },
      "401": {
       "content": {
        "application/json": {
@@ -446,6 +426,16 @@
        }
       },
       "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Conflict"
      },
      "422": {
       "description": "Validation Error",
@@ -609,16 +599,6 @@
         }
        }
       }
-     },
-     "400": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Bad Request"
      },
      "401": {
       "content": {
@@ -894,16 +874,6 @@
         }
        }
       }
-     },
-     "400": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Bad Request"
      },
      "401": {
       "content": {
@@ -1213,12 +1183,6 @@
          "id": "$response.body#/id"
         }
        },
-       "refundOrder": {
-        "operationId": "refundOrder",
-        "parameters": {
-         "id": "$response.body#/id"
-        }
-       },
        "transferOrder": {
         "operationId": "transferOrder",
         "parameters": {
@@ -1249,6 +1213,16 @@
      },
      "404": {
       "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Conflict",
       "content": {
        "application/json": {
         "schema": {
@@ -1527,113 +1501,6 @@
     }
    }
   },
-  "/orders/{id}/refund": {
-   "post": {
-    "tags": [
-     "orders"
-    ],
-    "summary": "Refund Order",
-    "operationId": "refundOrder",
-    "security": [
-     {
-      "HTTPBearer": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "integer",
-       "title": "Id"
-      }
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/Refund"
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/OrderView"
-        }
-       }
-      }
-     },
-     "400": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Bad Request"
-     },
-     "401": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Unauthorized"
-     },
-     "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Forbidden"
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Not Found"
-     },
-     "409": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Conflict"
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
   "/orders/{id}/transfer": {
    "post": {
     "tags": [
@@ -1813,16 +1680,6 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/CouponView"
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Bad Request",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2180,6 +2037,7 @@
     "properties": {
      "title": {
       "type": "string",
+      "pattern": "\\S",
       "title": "Title"
      },
      "description": {
@@ -2273,6 +2131,7 @@
     "properties": {
      "name": {
       "type": "string",
+      "pattern": "\\S",
       "title": "Name"
      },
      "email": {
@@ -2281,6 +2140,7 @@
      },
      "password": {
       "type": "string",
+      "minLength": 1,
       "title": "Password"
      }
     },
@@ -2303,10 +2163,13 @@
     "properties": {
      "code": {
       "type": "string",
+      "pattern": "^[A-Z0-9]{3,20}$",
       "title": "Code"
      },
      "percent_off": {
       "type": "integer",
+      "maximum": 100.0,
+      "minimum": 1.0,
       "title": "Percent Off"
      }
     },
@@ -2327,6 +2190,7 @@
     "properties": {
      "title": {
       "type": "string",
+      "pattern": "\\S",
       "title": "Title"
      },
      "description": {
@@ -2350,6 +2214,7 @@
      },
      "capacity": {
       "type": "integer",
+      "minimum": 1.0,
       "title": "Capacity"
      }
     },
@@ -2372,6 +2237,23 @@
     ]
    },
    "NewOrder": {
+    "if": {
+     "properties": {
+      "coupon_code": {
+       "minLength": 1
+      }
+     },
+     "required": [
+      "coupon_code"
+     ]
+    },
+    "then": {
+     "properties": {
+      "seats": {
+       "maximum": 4.0
+      }
+     }
+    },
     "properties": {
      "show_id": {
       "type": "integer",
@@ -2379,6 +2261,8 @@
      },
      "seats": {
       "type": "integer",
+      "maximum": 8.0,
+      "minimum": 1.0,
       "title": "Seats"
      },
      "coupon_code": {
@@ -2393,6 +2277,7 @@
      "seats"
     ],
     "title": "NewOrder",
+    "description": "An order with a coupon holds at most four seats.",
     "examples": [
      {
       "coupon_code": "",
@@ -2415,27 +2300,32 @@
     "properties": {
      "starts_at": {
       "type": "integer",
-      "title": "Starts At"
+      "minimum": 0.0,
+      "title": "Starts At",
+      "description": "Unix time the show starts."
      },
-     "ends_at": {
+     "duration_seconds": {
       "type": "integer",
-      "title": "Ends At"
+      "minimum": 1.0,
+      "title": "Duration Seconds",
+      "description": "How long the show lasts."
      },
      "price_cents": {
       "type": "integer",
+      "minimum": 0.0,
       "title": "Price Cents"
      }
     },
     "type": "object",
     "required": [
      "starts_at",
-     "ends_at",
+     "duration_seconds",
      "price_cents"
     ],
     "title": "NewShow",
     "examples": [
      {
-      "ends_at": 1797129000,
+      "duration_seconds": 9000,
       "price_cents": 3500000,
       "starts_at": 1797120000
      }
@@ -2445,10 +2335,12 @@
     "properties": {
      "name": {
       "type": "string",
+      "pattern": "\\S",
       "title": "Name"
      },
      "city": {
       "type": "string",
+      "pattern": "\\S",
       "title": "City"
      },
      "capacity": {
@@ -2681,24 +2573,6 @@
     "examples": [
      {
       "code": "VERANO10"
-     }
-    ]
-   },
-   "Refund": {
-    "properties": {
-     "amount_cents": {
-      "type": "integer",
-      "title": "Amount Cents"
-     }
-    },
-    "type": "object",
-    "required": [
-     "amount_cents"
-    ],
-    "title": "Refund",
-    "examples": [
-     {
-      "amount_cents": 1000000
      }
     ]
    },
