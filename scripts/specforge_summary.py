@@ -14,16 +14,8 @@ from collections import defaultdict
 from typing import Any
 
 MS_PER_SECOND = 1000
-BAR_WIDTH = 24
 GRID_COLUMNS = 3
 OK, FAILED, SUSPECTED = "✅", "❌", "⚪"
-
-
-def bar(count: int, top: int) -> str:
-    """A block bar as wide as `count` is of `top`, at least one block, nothing for zero."""
-    if count <= 0 or top <= 0:
-        return ""
-    return f"`{'█' * max(1, round(count / top * BAR_WIDTH))}`"
 
 
 def code_link(origin: dict[str, Any] | None) -> str:
@@ -58,8 +50,8 @@ def funnel(metrics: dict[str, Any], defects: int) -> list[str]:
         ("Confirmed cases", metrics.get("findings_confirmed", 0)),
         ("Distinct defects", defects),
     )
-    rows = [f"| {name} | **{count:,}** | {bar(count, requests)} |" for name, count in stages]
-    return ["| Stage | Count | |", "|:---|---:|:---|", *rows, ""]
+    rows = [f"| {name} | **{count:,}** |" for name, count in stages]
+    return ["| Stage | Count |", "|:---|---:|", *rows, ""]
 
 
 def defect_block(cases: list[dict[str, Any]]) -> list[str]:
