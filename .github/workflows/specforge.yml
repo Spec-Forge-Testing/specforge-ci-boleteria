@@ -59,9 +59,11 @@ jobs:
       - name: Start the API
         run: docker compose up -d --build
 
-      # Contracts earlier jobs inferred and the repository does not have yet.
+      # Contracts earlier jobs inferred and the repository does not have yet. Restored here and
+      # saved after the run, so a run that fails on a defect still keeps what it inferred.
       - name: Restore the contract cache
-        uses: actions/cache@v4
+        id: contract-cache
+        uses: actions/cache/restore@v4
         with:
           path: .specforge-cache
           key: specforge-contracts-${{ github.sha }}
@@ -76,6 +78,14 @@ jobs:
         run: >-
           docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp
           -v "$PWD:/repo" -e OPENAI_API_KEY -e LLM_MODEL "$IMAGE" ci
+
+      - name: Save the contract cache
+        if: always() && steps.contract-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .specforge-cache
+          key: specforge-contracts-${{ github.sha }}
 
       # The report as the HTML page a saved run leaves: `ci` only writes the JSON.
       - name: Render the HTML report
