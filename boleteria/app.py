@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from pathlib import Path
 
@@ -11,8 +12,13 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from . import seed
+from . import auth, seed
 from .routers import admin, buyers, coupons, events, login, orders, shows, venues
+
+# A fixed key keeps the tokens valid when the container is rebuilt, so a replay after a rebuild
+# is not refused for its credentials. Unset, every start signs with a key of its own.
+if signing_key := os.getenv("BOLETERIA_SIGNING_KEY"):
+    auth._SIGNING_KEY = signing_key.encode()
 
 REQUEST_LOG = Path(__file__).resolve().parent.parent / "requests.jsonl"
 
