@@ -1,5 +1,7 @@
 services:
   api:
     build: .
+    environment:
+      BOLETERIA_SIGNING_KEY: demo-only-signing-key
     ports:
       - "8600:8600"

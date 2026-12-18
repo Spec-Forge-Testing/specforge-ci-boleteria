@@ -101,16 +101,6 @@ jobs:
           gh pr comment "${{ github.event.pull_request.number }}"
           --body-file specforge-out/summary.md --edit-last --create-if-none
 
-      # One test per endpoint: a defect the baseline does not accept shows as a failed one.
-      - name: Show the Spec Forge results
-        if: always()
-        uses: dorny/test-reporter@v1
-        with:
-          name: Spec Forge
-          path: specforge-out/junit.xml
-          reporter: java-junit
-          fail-on-error: false
-
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v4
