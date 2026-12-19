@@ -215,6 +215,7 @@ def refund_order(id: int, body: Refund, user: User = Depends(current_user)) -> d
         refundable = order["paid_cents"] - order["refunded_cents"]
         if body.amount_cents > refundable:
             log.warning("a refund may not exceed what was paid: order %s, %s", id, refundable)
+            reject("a refund may not exceed what was paid", 409)
         order["refunded_cents"] += body.amount_cents
         if order["refunded_cents"] == order["paid_cents"]:
             release_seats(order)
